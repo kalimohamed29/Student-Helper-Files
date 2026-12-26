@@ -1,0 +1,23 @@
+name: Index
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          python3 - <<'EOF'
+          import glob, hashlib, json
+          files = []
+          for p in sorted(glob.glob('pdfs/**/*.pdf', recursive=True)):
+              data = open(p, 'rb').read()
+              files.append({'path': p, 'size': len(data), 'sha1': hashlib.sha1(data).hexdigest()})
+          with open('index.json', 'w', encoding='utf-8') as f:
+              json.dump({'files': files}, f, ensure_ascii=False, indent=1)
+          EOF
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add index.json
+          git diff --cached --quiet || (git commit -m "Update index" && git pull --rebase && git push)
